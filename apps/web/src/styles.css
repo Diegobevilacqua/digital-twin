@@ -1,37 +1,63 @@
+/* Each color is light-dark(light theme, dark theme). color-scheme picks one:
+   the data-theme that index.html sets, or the system setting without JavaScript. */
 :root {
-  --page: #101829;
-  --page-light: #1b2739;
-  --bar: #182234;
-  --panel: #1e2a3b;
-  --raised: #2e3c4f;
-  --border: #3c4b5f;
+  --page: light-dark(#eef2f7, #101829);
+  --page-light: light-dark(#f8fafc, #1b2739);
+  --bar: light-dark(#ffffff, #182234);
+  --panel: light-dark(#ffffff, #1e2a3b);
+  --raised: light-dark(#edf1f6, #2e3c4f);
+  --border: light-dark(#d4dce6, #3c4b5f);
+  --hover: light-dark(#edf1f6, #1e2a3b);
+  --shadow: light-dark(rgb(16 24 41 / 0.06), transparent);
 
-  --text: #f4f7fb;
-  --text-soft: #c6d1de;
+  --text: light-dark(#142033, #f4f7fb);
+  --text-soft: light-dark(#3b4a5e, #c6d1de);
+  --text-muted: light-dark(#5a697d, #93a2b6);
 
   --blue: #3a80c4;
   --green: #48ab93;
-  --accent: #6db6e8;
+  --blue-glow: light-dark(rgb(58 128 196 / 0.2), rgb(58 128 196 / 0.3));
+  --green-glow: light-dark(rgb(72 171 147 / 0.18), rgb(72 171 147 / 0.25));
+  --accent: light-dark(#1f6ea4, #6db6e8);
   --button: #1f6ea4;
   --button-hover: #195a87;
-  --focus: #8ccbff;
+  --on-button: #ffffff;
+  --focus: light-dark(#1a73b8, #8ccbff);
 
   --field: #ffffff;
   --field-text: #17212f;
   --placeholder: #596576;
 
-  --error: #ffb4b0;
-  --error-panel: #40262f;
-  --error-border: #b0666b;
+  --error: light-dark(#a3261f, #ffb4b0);
+  --error-panel: light-dark(#fdeeed, #40262f);
+  --error-border: light-dark(#e4a6a3, #b0666b);
+
+  --tooltip: light-dark(#142033, #e9eef5);
+  --tooltip-text: light-dark(#ffffff, #142033);
 
   --gutter: clamp(1rem, 4vw, 1.75rem);
   --column: 49rem;
 
-  color-scheme: dark;
+  color-scheme: light dark;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* The cross-fade when the theme changes. ThemeProvider skips it when the
+   visitor prefers reduced motion. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
 }
 
 *,
@@ -49,6 +75,18 @@ body {
   margin: 0;
   background: linear-gradient(135deg, var(--page), var(--page-light) 40%, var(--page));
   color: var(--text);
+}
+
+/* Keeps the footer at the bottom of the window when the page is short. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1 0 auto;
 }
 
 h1,
@@ -108,6 +146,7 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--panel);
+  box-shadow: 0 6px 24px var(--shadow);
 }
 
 .robot-icon {
@@ -119,9 +158,9 @@ textarea {
 
 /* Header */
 
+/* On narrow screens the name wraps, so the toggle stays on the same line. */
 .site-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.25rem 2rem;
@@ -134,7 +173,103 @@ textarea {
   display: flex;
   align-items: center;
   gap: 0.625rem;
+  min-width: 0;
   color: var(--text);
+}
+
+.header-actions {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+/* Both match the social links in the footer. */
+.theme-toggle,
+.cv-link {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-soft);
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.theme-toggle:hover,
+.cv-link:hover {
+  border-color: var(--accent);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.theme-toggle:focus-visible,
+.cv-link:focus-visible {
+  border-radius: 10px;
+}
+
+.cv-link {
+  display: flex;
+  align-items: center;
+  height: 2.5rem;
+  padding-inline: 0.875rem;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.cv-link:hover {
+  text-decoration: none;
+}
+
+.theme-toggle {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.theme-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Below the button and aligned to its right edge, so it never leaves the window. */
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  padding: 0.25rem 0.625rem;
+  border-radius: 6px;
+  background: var(--tooltip);
+  color: var(--tooltip-text);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 150ms ease,
+    visibility 150ms ease;
+}
+
+.theme-toggle:focus-visible .tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Only real hovering, because a tap would leave the tooltip open on a phone. */
+@media (hover: hover) {
+  .theme-toggle:hover .tooltip {
+    opacity: 1;
+    visibility: visible;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -166,8 +301,8 @@ textarea {
     linear-gradient(var(--page), var(--page)) padding-box,
     linear-gradient(110deg, var(--blue) 20%, var(--green) 80%) border-box;
   box-shadow:
-    -0.5rem 0 2.5rem rgb(58 128 196 / 0.3),
-    0.5rem 0 2.5rem rgb(72 171 147 / 0.25);
+    -0.5rem 0 2.5rem var(--blue-glow),
+    0.5rem 0 2.5rem var(--green-glow);
 }
 
 .portrait-ring > * {
@@ -257,11 +392,21 @@ h1 {
   justify-content: start;
 }
 
+/* The same size as the robot icon, and cropped like the big photo. */
+.chat-avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
 .entry + .entry {
   margin-top: 0.75rem;
 }
 
 .bubble {
+  position: relative;
   grid-column: 2;
   max-width: 34rem;
   padding: 0.5rem 1rem;
@@ -272,12 +417,60 @@ h1 {
   text-wrap-style: pretty;
 }
 
+/* Answers and errors use the whole width of the log. */
+.entry-service,
+.entry-error {
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+}
+
+.entry-service .bubble,
+.entry-error .bubble {
+  max-width: none;
+}
+
+.entry-typing .bubble {
+  justify-self: start;
+}
+
+/* The tail points at whoever wrote the message: the avatar for answers, the
+   right edge for the visitor. It overlaps the bubble by 1px to hide the seam. */
+.entry-service .bubble,
+.entry-visitor .bubble {
+  --tail: 0.5rem;
+}
+
+.entry-service .bubble::before,
+.entry-visitor .bubble::before {
+  position: absolute;
+  top: 0;
+  width: var(--tail);
+  height: 0.75rem;
+  background-color: inherit;
+  content: "";
+}
+
+.entry-service .bubble {
+  border-top-left-radius: 0;
+}
+
+.entry-service .bubble::before {
+  left: calc(1px - var(--tail));
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
 .entry-visitor {
   justify-content: end;
 }
 
 .entry-visitor .bubble {
+  border-top-right-radius: 0;
   background: var(--button);
+  color: var(--on-button);
+}
+
+.entry-visitor .bubble::before {
+  right: calc(1px - var(--tail));
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
 .entry-error .bubble {
@@ -331,19 +524,19 @@ h1 {
   }
 }
 
+/* The suggestions and the input continue the conversation, without a divider. */
 .composer {
   flex: none;
-  padding: 1rem 1.25rem;
-  border-top: 1px solid var(--border);
+  padding: 0.25rem 1.25rem 1rem;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-bottom: 0.75rem;
 }
 
-.chips a,
 .chips button {
   display: block;
   padding: 0.3125rem 0.875rem;
@@ -355,20 +548,25 @@ h1 {
   cursor: pointer;
 }
 
-.chips a:hover,
 .chips button:hover {
   border-color: var(--accent);
   color: var(--text);
-  text-decoration: none;
 }
 
+/* While an answer is being written. */
+.chips button[aria-disabled="true"] {
+  border-color: var(--border);
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* A pill while the question fits on one line: the radius is half the height of
+   the text area and of the button with its margin. The text area reaches the
+   edges, so clicking anywhere in the box but the button lands in it. */
 .input-row {
   display: flex;
   align-items: flex-end;
-  gap: 0.5rem;
-  margin-bottom: 0.75rem;
-  padding: 0.375rem;
-  border-radius: 10px;
+  border-radius: 1.75rem;
   background: var(--field);
   box-shadow: 0 0 0 1px var(--accent);
 }
@@ -387,7 +585,7 @@ textarea {
   flex: 1;
   min-width: 0;
   max-height: 8rem;
-  padding: 0.5rem 0.625rem;
+  padding: 1rem 0.5rem 1rem 1.25rem;
   resize: none;
   border: 0;
   background: none;
@@ -407,11 +605,12 @@ button[type="submit"] {
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
+  margin: 0.375rem;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 50%;
   background: var(--button);
-  color: #ffffff;
+  color: var(--on-button);
   cursor: pointer;
 }
 
@@ -429,10 +628,92 @@ button[type="submit"][aria-disabled="true"] {
   height: 1.25rem;
 }
 
+/* Footer */
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  background: var(--bar);
+}
+
+/* The content lines up with the edges of the chat. */
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem 3rem;
+  width: min(100% - 2 * var(--gutter), var(--column));
+  margin: 0 auto;
+  padding-block: 2.5rem;
+}
+
+/* The links move below the description when it wouldn't fit on one line next to
+   them. */
+.footer-profile {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.footer-name {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.footer-description {
+  margin-top: 0.375rem;
+  color: var(--text-soft);
+  font-size: 0.875rem;
+}
+
+.footer-copyright {
+  margin-top: 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+.footer-links {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.footer-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text-soft);
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.footer-links a:hover {
+  border-color: var(--accent);
+  background: var(--hover);
+  color: var(--text);
+}
+
+.footer-links a:focus-visible {
+  border-radius: 10px;
+}
+
+.brand-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
 @media (max-width: 30rem) {
   .chat-log,
   .composer {
     padding-inline: 0.875rem;
+  }
+
+  .footer-inner {
+    padding-block: 2rem;
   }
 }
 
@@ -446,8 +727,16 @@ button[type="submit"][aria-disabled="true"] {
 
 /* Fingers need bigger targets than a mouse. */
 @media (pointer: coarse) {
-  .chips a,
   .chips button {
     padding-block: 0.5625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle,
+  .cv-link,
+  .tooltip,
+  .footer-links a {
+    transition: none;
   }
 }

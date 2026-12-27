@@ -1,5 +1,7 @@
 import { profile } from "../content/profile";
 import { RobotIcon } from "./icons";
+import { CvLink } from "./links";
+import { ThemeToggle } from "./ThemeToggle";
 
 export function Header() {
   return (
@@ -11,6 +13,10 @@ export function Header() {
           <strong>{profile.name}</strong> • AI Digital Twin
         </span>
       </a>
+      <div className="header-actions">
+        <CvLink />
+        <ThemeToggle />
+      </div>
     </header>
   );
 }

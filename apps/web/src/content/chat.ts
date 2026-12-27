@@ -19,14 +19,14 @@ const copyByStatus: Record<ChatStatus, ChatCopy> = {
     greeting: `Hi, I’m ${profile.name}’s AI Digital Twin. The chat is still being built, so I can’t answer questions yet.`,
   },
   online: {
-    status: "Online / AI Active",
+    status: "Online",
     greeting: `Hi, I’m ${profile.name}’s AI Digital Twin. What would you like to know about my experience, projects or education?`,
   },
 };
 
 export const chatCopy = copyByStatus[chatStatus];
 
-/** Clicking one puts it in the chat input. */
+/** Clicking one sends it as a question. */
 export const suggestedQuestions = [
   "What is your tech stack?",
   "Tell me about your education",

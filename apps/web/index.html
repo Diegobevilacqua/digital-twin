@@ -7,6 +7,20 @@
     <title>{{name}} • Digital Twin</title>
     <meta name="description" content="{{headline}}" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Sets the theme before the page renders, so it never flashes the wrong one.
+         The key and the values must match src/theme/theme.ts. -->
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem("theme");
+        } catch {}
+        if (theme !== "light" && theme !== "dark") {
+          theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        }
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

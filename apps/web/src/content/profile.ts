@@ -9,12 +9,17 @@
 // browser or Vite features such as import.meta.
 
 type HttpsUrl = `https://${string}`;
+type EmailAddress = `${string}@${string}`;
 
 export interface Profile {
   name: string;
   /** Not shown on the page. It's the page description that link previews and search engines show. */
   headline: string;
-  /** Not shown on the page at the moment. */
+  /** The short description in the footer. */
+  description: string;
+  /** Public, because the footer's "Get in touch" link shows it. The footer leaves out the link if it isn't here. */
+  email?: EmailAddress;
+  /** The footer leaves out a link that isn't here. */
   links: {
     linkedin?: HttpsUrl;
     github?: HttpsUrl;
@@ -24,6 +29,8 @@ export interface Profile {
 export const profile: Profile = {
   name: "Diego Bevilacqua",
   headline: "Senior Java Developer | Java, Spring Boot, AWS & Microservices",
+  description: "Software Engineer building scalable backend systems and modern digital experiences.",
+  email: "diegofbevilacqua1998@gmail.com",
   links: {
     linkedin: "https://www.linkedin.com/in/diego-bevilacqua/",
     github: "https://github.com/Diegobevilacqua",

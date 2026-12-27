@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, SubmitEvent } from "react";
 import { MAX_MESSAGE_LENGTH, sendChatMessage, type ChatMessage } from "../api/chat";
 import { chatCopy, suggestedQuestions } from "../content/chat";
+import { photoUrl } from "../content/files";
 import { RobotIcon, SendIcon } from "./icons";
-import { CvItem } from "./links";
 
 type EntryKind = "visitor" | "service" | "error";
 
@@ -19,6 +19,16 @@ const entryLabels: Record<EntryKind, string> = {
   error: "Error",
 };
 
+/** The photo next to each answer, or the robot until the owner adds one. The
+    empty alt is because the messages already say who wrote them. */
+function AnswerAvatar() {
+  return photoUrl === undefined ? (
+    <RobotIcon />
+  ) : (
+    <img className="chat-avatar" src={photoUrl} alt="" />
+  );
+}
+
 export function Chat() {
   const [draft, setDraft] = useState("");
   const [entries, setEntries] = useState<readonly LogEntry[]>([]);
@@ -28,7 +38,6 @@ export function Chat() {
   const chatRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const lastQuestionRef = useRef<HTMLLIElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Show the latest question at the top of the log, so that a long answer can be
   // read from its start. A short one leaves the log at its end. Then bring the
@@ -48,15 +57,25 @@ export function Chat() {
     setEntries((current) => [...current, { id: current.length, kind, text }]);
   }
 
-  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = draft.trim();
     if (message === "" || isSending) {
       return;
     }
-
-    setIsSending(true);
     setDraft("");
+    void send(message);
+  }
+
+  /** Suggested questions leave whatever the visitor was typing in the input. */
+  function sendQuestion(question: string) {
+    if (!isSending) {
+      void send(question);
+    }
+  }
+
+  async function send(message: string) {
+    setIsSending(true);
     addEntry("visitor", message);
 
     const outcome = await sendChatMessage(message, history);
@@ -84,15 +103,10 @@ export function Chat() {
     }
   }
 
-  function fillQuestion(question: string) {
-    setDraft(question);
-    inputRef.current?.focus();
-  }
-
   function renderQuestion(question: string) {
     return (
       <li key={question}>
-        <button type="button" onClick={() => fillQuestion(question)}>
+        <button type="button" aria-disabled={isSending} onClick={() => sendQuestion(question)}>
           {question}
         </button>
       </li>
@@ -115,7 +129,7 @@ export function Chat() {
       >
         <ol>
           <li className="entry entry-service">
-            <RobotIcon />
+            <AnswerAvatar />
             <p id="chat-greeting" className="bubble">
               {chatCopy.greeting}
             </p>
@@ -126,7 +140,7 @@ export function Chat() {
               ref={entry.id === lastQuestionId ? lastQuestionRef : null}
               className={`entry entry-${entry.kind}`}
             >
-              {entry.kind === "service" && <RobotIcon />}
+              {entry.kind === "service" && <AnswerAvatar />}
               <p className="bubble">
                 <span className={entry.kind === "error" ? "error-label" : "visually-hidden"}>
                   {entryLabels[entry.kind]}:{" "}
@@ -136,8 +150,8 @@ export function Chat() {
             </li>
           ))}
           {isSending && (
-            <li className="entry entry-service">
-              <RobotIcon />
+            <li className="entry entry-service entry-typing">
+              <AnswerAvatar />
               <p className="bubble">
                 <span className="visually-hidden">Writing an answer…</span>
                 <span className="typing-dots" aria-hidden="true">
@@ -152,12 +166,15 @@ export function Chat() {
       </div>
 
       <div className="composer">
+        <ul className="chips" aria-label="Suggested questions">
+          {suggestedQuestions.map(renderQuestion)}
+        </ul>
+
         <form className="input-row" onSubmit={handleSubmit}>
           <label htmlFor="chat-input" className="visually-hidden">
             Your question
           </label>
           <textarea
-            ref={inputRef}
             id="chat-input"
             rows={1}
             required
@@ -177,11 +194,6 @@ export function Chat() {
             <span className="visually-hidden">{isSending ? "Sending…" : "Send"}</span>
           </button>
         </form>
-
-        <ul className="chips" aria-label="Suggested questions">
-          {suggestedQuestions.map(renderQuestion)}
-          <CvItem />
-        </ul>
       </div>
     </section>
   );
