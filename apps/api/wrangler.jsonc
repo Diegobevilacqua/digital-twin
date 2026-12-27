@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "digital-twin-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "dev": {
+    // Not "localhost": on Windows it can resolve to IPv6, and the Vite proxy
+    // (apps/web/vite.config.ts) then can't connect.
+    "ip": "127.0.0.1",
+    "port": 8787
+  }
+}

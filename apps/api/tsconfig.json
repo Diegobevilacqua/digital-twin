@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023"],
+    // The only global types come from "wrangler types". Listing them here keeps
+    // DOM and Node types from hoisted packages out of the Worker.
+    "types": ["./worker-configuration.d.ts"]
+  },
+  "include": ["src"]
+}

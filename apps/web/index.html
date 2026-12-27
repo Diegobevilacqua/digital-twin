@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- vite.config.ts fills in the name and headline from src/content/profile.ts. -->
+    <title>{{name}} • Digital Twin</title>
+    <meta name="description" content="{{headline}}" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>This page needs JavaScript to show the profile and the chat.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

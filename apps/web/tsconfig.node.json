@@ -1,0 +1,11 @@
+{
+  // Checks the Vite config separately because it runs in Node, not in the browser.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["es2023"],
+    "types": ["node"],
+    // Lets the config import profile.ts with its extension, which Vite asks for.
+    "allowImportingTsExtensions": true
+  },
+  "include": ["vite.config.ts"]
+}
