@@ -3,6 +3,14 @@
   "name": "digital-twin-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
+  // Workers AI always runs on Cloudflare, so local questions also need
+  // "wrangler login" and use the account's free daily allocation.
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  },
+  // Lets src/knowledge.ts import the files in /knowledge as strings.
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": false }],
   "dev": {
     // Not "localhost": on Windows it can resolve to IPv6, and the Vite proxy
     // (apps/web/vite.config.ts) then can't connect.

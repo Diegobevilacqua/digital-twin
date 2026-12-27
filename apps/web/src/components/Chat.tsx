@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent, SubmitEvent } from "react";
-import { sendChatMessage } from "../api/chat";
+import { MAX_MESSAGE_LENGTH, sendChatMessage, type ChatMessage } from "../api/chat";
 import { chatCopy, suggestedQuestions } from "../content/chat";
 import { RobotIcon, SendIcon } from "./icons";
 import { CvItem } from "./links";
@@ -15,24 +15,34 @@ interface LogEntry {
 
 const entryLabels: Record<EntryKind, string> = {
   visitor: "You",
-  service: "Chat service",
+  service: "AI Digital Twin",
   error: "Error",
 };
 
 export function Chat() {
   const [draft, setDraft] = useState("");
   const [entries, setEntries] = useState<readonly LogEntry[]>([]);
+  // Only answered questions, so the model never sees a question without its answer.
+  const [history, setHistory] = useState<readonly ChatMessage[]>([]);
   const [isSending, setIsSending] = useState(false);
+  const chatRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const lastQuestionRef = useRef<HTMLLIElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // Keep the newest entry in view. The greeting on its own stays at the top.
+  // Show the latest question at the top of the log, so that a long answer can be
+  // read from its start. A short one leaves the log at its end. Then bring the
+  // whole chat into the window, because it grows with the conversation.
   useEffect(() => {
     const log = logRef.current;
-    if (log !== null && entries.length > 0) {
-      log.scrollTop = log.scrollHeight;
+    const lastQuestion = lastQuestionRef.current;
+    if (log !== null && lastQuestion !== null) {
+      log.scrollTop = lastQuestion.offsetTop - 16;
+      chatRef.current?.scrollIntoView({ block: "nearest" });
     }
-  }, [entries]);
+  }, [entries, isSending]);
+
+  const lastQuestionId = entries.findLast((entry) => entry.kind === "visitor")?.id;
 
   function addEntry(kind: EntryKind, text: string) {
     setEntries((current) => [...current, { id: current.length, kind, text }]);
@@ -49,14 +59,18 @@ export function Chat() {
     setDraft("");
     addEntry("visitor", message);
 
-    const outcome = await sendChatMessage(message);
-    if (outcome.kind === "not-implemented") {
-      addEntry("service", outcome.message);
+    const outcome = await sendChatMessage(message, history);
+    if (outcome.kind === "answer") {
+      addEntry("service", outcome.answer);
+      setHistory([
+        ...history,
+        { role: "user", content: message },
+        { role: "assistant", content: outcome.answer },
+      ]);
     } else {
-      addEntry(
-        "error",
-        "The chat service is unavailable or sent an unexpected reply. Please try again later.",
-      );
+      addEntry("error", outcome.message);
+      // Put the question back so it can be sent again, unless there's a new one.
+      setDraft((current) => (current === "" ? message : current));
     }
     setIsSending(false);
   }
@@ -86,7 +100,7 @@ export function Chat() {
   }
 
   return (
-    <section className="chat panel" aria-labelledby="chat-heading">
+    <section ref={chatRef} className="chat panel" aria-labelledby="chat-heading">
       <h2 id="chat-heading" className="visually-hidden">
         Chat
       </h2>
@@ -107,7 +121,11 @@ export function Chat() {
             </p>
           </li>
           {entries.map((entry) => (
-            <li key={entry.id} className={`entry entry-${entry.kind}`}>
+            <li
+              key={entry.id}
+              ref={entry.id === lastQuestionId ? lastQuestionRef : null}
+              className={`entry entry-${entry.kind}`}
+            >
               {entry.kind === "service" && <RobotIcon />}
               <p className="bubble">
                 <span className={entry.kind === "error" ? "error-label" : "visually-hidden"}>
@@ -117,6 +135,19 @@ export function Chat() {
               </p>
             </li>
           ))}
+          {isSending && (
+            <li className="entry entry-service">
+              <RobotIcon />
+              <p className="bubble">
+                <span className="visually-hidden">Writing an answer…</span>
+                <span className="typing-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+              </p>
+            </li>
+          )}
         </ol>
       </div>
 
@@ -130,6 +161,7 @@ export function Chat() {
             id="chat-input"
             rows={1}
             required
+            maxLength={MAX_MESSAGE_LENGTH}
             placeholder="Ask my Digital Twin about my experience, skills or projects…"
             value={draft}
             onChange={(event) => setDraft(event.currentTarget.value)}

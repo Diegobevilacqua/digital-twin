@@ -8,7 +8,7 @@ export function Header() {
       <a className="brand" href="#top">
         <RobotIcon />
         <span>
-          <strong>{profile.name}</strong> • Digital Twin
+          <strong>{profile.name}</strong> • AI Digital Twin
         </span>
       </a>
     </header>

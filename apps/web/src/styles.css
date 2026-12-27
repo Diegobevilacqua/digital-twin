@@ -228,16 +228,24 @@ h1 {
 
 /* Chat */
 
+/* Grows with the conversation until it fills the window. Then the log scrolls.
+   The 30rem keep it usable in very short windows. */
 .chat {
+  display: flex;
+  flex-direction: column;
   width: min(100% - 2 * var(--gutter), var(--column));
+  max-height: max(100vh - 2rem, 30rem);
+  max-height: max(100dvh - 2rem, 30rem);
   margin: 0 auto 3rem;
+  scroll-margin-block: 1rem;
 }
 
-/* The height is fixed so that the input doesn't move as the conversation grows.
-   The position keeps the visually hidden labels inside the scrolling area. */
+/* The position keeps the visually hidden labels inside the scrolling area, and
+   Chat.tsx measures from it. */
 .chat-log {
   position: relative;
-  height: 15rem;
+  flex: 0 1 auto;
+  min-height: 15rem;
   padding: 1rem 1.25rem;
   overflow-y: auto;
 }
@@ -282,7 +290,49 @@ h1 {
   font-weight: 600;
 }
 
+/* Three dots while the answer is being written. */
+.typing-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.3125rem;
+  height: 1.5rem;
+}
+
+.typing-dots span {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: var(--text-soft);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .typing-dots span {
+    animation: typing 1.2s ease-in-out infinite;
+  }
+
+  .typing-dots span:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  .typing-dots span:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes typing {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
 .composer {
+  flex: none;
   padding: 1rem 1.25rem;
   border-top: 1px solid var(--border);
 }
@@ -386,10 +436,11 @@ button[type="submit"][aria-disabled="true"] {
   }
 }
 
-/* The log takes the height that's left after the photo, the name and the input. */
+/* Before the conversation grows, the log takes the height that's left after the
+   photo, the name and the input. */
 @media (min-width: 60rem) {
   .chat-log {
-    height: clamp(8rem, 100vh - 37.5rem, 24rem);
+    min-height: clamp(8rem, 100vh - 37.5rem, 24rem);
   }
 }
 
