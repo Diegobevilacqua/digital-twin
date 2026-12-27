@@ -1,15 +1,15 @@
 # Architecture
 
-This repository contains a web page, an API and a knowledge base. Together they let visitors chat with an AI representation of a professional profile. Everything runs locally and nothing is deployed. Anything marked "planned" below hasn't been built.
+This repository contains a web page, an API and a knowledge base. Together they let visitors chat with an AI representation of a professional profile. One Cloudflare Worker serves all of it at <https://digital-twin.diegofbevilacqua1998.workers.dev>.
 
 ## Components
 
-| Component | Location | Today | Planned |
-| --- | --- | --- | --- |
-| Web app | `apps/web` | A React page with the photo, name and chat. | Hosted on Cloudflare Pages. |
-| API | `apps/api` | A Cloudflare Worker with the two endpoints described below. It calls the language model and returns its answer. | Hosted on Cloudflare Workers. |
-| Knowledge base | `knowledge` | Markdown files about the owner's profile, experience, skills, education and projects, bundled into the Worker. | |
-| Language model | Outside the repository | `@cf/google/gemma-4-26b-a4b-it` on Cloudflare Workers AI. The ID is set in `apps/api/src/config.ts`. | |
+| Component | Location | What it is |
+| --- | --- | --- |
+| Web app | `apps/web` | A React page with the photo, name and chat. The Worker serves the built files. |
+| API | `apps/api` | A Cloudflare Worker with the two endpoints described below. It calls the language model and returns its answer. |
+| Knowledge base | `knowledge` | Markdown files about the owner's profile, experience, skills, education and projects, bundled into the Worker. |
+| Language model | Outside the repository | `@cf/google/gemma-4-26b-a4b-it` on Cloudflare Workers AI. The ID is set in `apps/api/src/config.ts`. |
 
 ### Where the page gets its content
 
@@ -33,9 +33,11 @@ Nothing on the page comes from `knowledge/`, so both places need updating when t
 
 The Worker's address is written as `127.0.0.1` in both configurations because `localhost` can resolve to an IPv6 address on Windows, where the Worker isn't listening.
 
-### Planned, in production
+### In production
 
-The flow stays the same, except that Cloudflare Pages serves the page and the Worker also runs on Cloudflare. Two things are missing: how requests [reach the Worker](#open-decision-connecting-pages-to-the-worker), and [protection against abuse](#open-issues).
+The flow is the same without the Vite proxy, because the page and the API share one address. Cloudflare first looks for a built file that matches the path, which is free and doesn't run the Worker. Everything else goes to the Worker, so an address that doesn't exist gets the JSON `404` below.
+
+`npm run deploy` passes the built page to Wrangler with `--assets`. The folder isn't in `wrangler.jsonc`, because `npm run dev:api` would then need the page to be built first.
 
 ## Endpoint contract
 
@@ -93,7 +95,7 @@ Returns `200`:
 | `400` | `message_too_long` | The message is over 1,000 characters |
 | `413` | `request_too_large` | The request is over 64 KB |
 | `415` | `unsupported_media_type` | The request isn't JSON |
-| `429` | `rate_limited` | The free daily allocation is used up, or the model is busy. `message` says which |
+| `429` | `rate_limited` | The visitor sent too many questions in a minute, the free daily allocation is used up, or the model is busy. `message` says which, and only the first one has a `Retry-After` header |
 | `503` | `chat_unavailable` | Workers AI failed or took too long |
 
 `chat_unavailable` doesn't say why. The Worker logs the error's name and code, without the visitor's messages or the rest of Cloudflare's reply.
@@ -126,13 +128,13 @@ Returns `404`:
 
 ### CORS
 
-The API sends no CORS headers, and `POST /api/chat` only accepts JSON. Together, these stop other websites from using the chat from a visitor's browser. They don't stop scripts or bots. Local requests are same-origin because they go through the Vite proxy, and production depends on the open decision below.
+The API sends no CORS headers, and `POST /api/chat` only accepts JSON. Together, these stop other websites from using the chat from a visitor's browser. They don't stop scripts or bots. The page's own requests are same-origin: locally they go through the Vite proxy, and in production the Worker serves the page too.
 
 ## How the project rules shape the design
 
 ### The project must cost $0 to run
 
-- Hosting and the language model are limited to the free plans of Cloudflare Pages and Cloudflare Workers.
+- Hosting and the language model are limited to the free plan of Cloudflare Workers.
 - The only model is `@cf/google/gemma-4-26b-a4b-it`, and there is never a paid fallback. See [the rules for calling the model](#rules-for-calling-the-model).
 - There is no database or vector database. Wrangler bundles the Markdown files in `knowledge/` into the Worker as text, and the whole knowledge base goes into every prompt. It's small enough (about 16,000 characters) that searching for the relevant parts isn't needed. In production, updating it means building and deploying the Worker again. `knowledge/projects/_template.md` is only a form for new projects and isn't bundled.
 
@@ -143,7 +145,7 @@ These are the free limits that matter most, taken from the official pages on 26 
 | Workers AI | 10,000 Neurons per day for the whole account, reset at 00:00 UTC | [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) |
 | Workers AI text generation | 300 requests per minute | [Workers AI limits](https://developers.cloudflare.com/workers-ai/platform/limits/) |
 | Cloudflare Workers | 100,000 requests per day and 10 ms of CPU time per request | [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) |
-| Cloudflare Pages | Requests for static files are free and unlimited | [Pages Functions pricing](https://developers.cloudflare.com/pages/functions/pricing/) |
+| Workers static assets | Requests for static files are free and unlimited | [Static assets billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/) |
 
 ### Rules for calling the model
 
@@ -181,20 +183,9 @@ The [model's page](https://developers.cloudflare.com/workers-ai/models/gemma-4-2
 
 `.gitignore` already excludes `.env*` and `.dev.vars*` files. Templates that end in `.example` can be committed and must not contain real values.
 
-## Open decision: connecting Pages to the Worker
-
-Pages and Workers get separate free hostnames, under `pages.dev` and `workers.dev`. In production the page and the API would be on different origins, so one of these is needed before deploying:
-
-| Option | How it works | What to consider |
-| --- | --- | --- |
-| Proxy on the Pages side | A small Pages Function receives `/api/*` and passes it to the Worker through a [service binding](https://developers.cloudflare.com/pages/functions/bindings/#service-bindings). | The browser stays on one origin, as it does locally. Requests to the Function count toward the Workers daily limit. |
-| CORS on the Worker | The page calls the `workers.dev` address and the Worker allows the Pages origin. | No extra component, but the web app needs the API address at build time and the Worker needs a list of allowed origins. |
-
-A `_redirects` file can't do this job, because [Pages only proxies to paths on the same site](https://developers.cloudflare.com/pages/configuration/redirects/#proxying).
-
 ## Open issues
 
-- **Abuse:** The chat endpoint will be public and every visitor will share one free daily allocation, so a single person or bot could use it up for everyone. The size limits don't prevent that. It needs protection before the chat goes live, such as a limit per visitor or a bot check.
+- **Abuse:** Every visitor shares one free daily allocation. `CHAT_RATE_LIMITER` in `wrangler.jsonc` allows about 8 questions per minute for each IP address, which stops bursts. Someone who keeps asking at that pace could still use up the allocation in under an hour. A bot check such as Turnstile, or a daily limit per visitor, would be the next step.
 - **Model availability:** Cloudflare can withdraw a model or move it to the paid plan. If that happens, the chat stays unavailable until someone chooses another model that works on Workers Free and updates `MODEL_ID`.
-- **Visitor privacy:** The page doesn't tell visitors that Cloudflare processes their messages with an AI model. It should before the chat goes live. See [what happens to visitors' messages](#what-happens-to-visitors-messages).
+- **Visitor privacy:** The page doesn't tell visitors that Cloudflare processes their messages with an AI model. See [what happens to visitors' messages](#what-happens-to-visitors-messages).
 - **Accuracy:** The system prompt limits the model to the knowledge base, but it can't guarantee that. In tests on 26 December 2026, the model added Python, which isn't documented, to most answers about technologies. The list of documented skills at the end of the prompt stopped it in later tests, but nothing checks the answers before visitors see them. Run `npm run test:live` after changing the prompt, the knowledge base or the model.

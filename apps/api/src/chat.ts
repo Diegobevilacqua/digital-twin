@@ -27,6 +27,19 @@ export async function chat(request: Request, env: Env): Promise<Response> {
     return conversation;
   }
 
+  // Visitors have no accounts, so the address is the only way to tell them apart.
+  // People on the same network share it, which is why the limit isn't stricter.
+  const visitor = request.headers.get("CF-Connecting-IP") ?? "unknown";
+  const { success } = await env.CHAT_RATE_LIMITER.limit({ key: visitor });
+  if (!success) {
+    return errorResponse(
+      429,
+      "rate_limited",
+      "You’ve sent several questions in a short time. Please wait a minute and try again.",
+      { "Retry-After": "60" },
+    );
+  }
+
   const result = await askModel(env.AI, buildSystemPrompt(new Date()), conversation);
   switch (result.kind) {
     case "answer":

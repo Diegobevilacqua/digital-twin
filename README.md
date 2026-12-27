@@ -2,7 +2,7 @@
 
 A public website where recruiters can chat with an AI representation of a professional profile. Its answers are based on Markdown files kept in this repository.
 
-The page, the API, the knowledge base and the chat run locally. Nothing is deployed yet.
+The site is live at <https://digital-twin.diegofbevilacqua1998.workers.dev>. [Deploying](#deploying) explains how to update it.
 
 Two rules apply to everything here:
 
@@ -13,10 +13,10 @@ Two rules apply to everything here:
 
 | Part | Technology | Status |
 | --- | --- | --- |
-| Frontend | React, Vite and TypeScript | Runs locally |
-| API | Cloudflare Workers and TypeScript | Runs locally |
+| Frontend | React, Vite and TypeScript | Live |
+| API | Cloudflare Workers and TypeScript | Live |
 | Knowledge base | Markdown files | Bundled into the API at build time |
-| Hosting | Cloudflare Pages for the frontend, Cloudflare Workers for the API | Planned |
+| Hosting | One Cloudflare Worker for the frontend and the API | Live |
 | Language model | `@cf/google/gemma-4-26b-a4b-it` on Cloudflare Workers AI, with [no paid fallback](docs/architecture.md#rules-for-calling-the-model) | Used by the API; needs a free Cloudflare account |
 
 ## Repository structure
@@ -33,7 +33,7 @@ digital-twin/
 │   ├── education.md
 │   └── projects/          One file per project, copied from _template.md
 ├── docs/
-│   └── architecture.md    How it works, the API contract and open decisions
+│   └── architecture.md    How it works, the API contract and open issues
 ├── package.json           Workspaces and scripts
 └── tsconfig.base.json     TypeScript settings shared by both apps
 ```
@@ -137,6 +137,7 @@ Cloudflare lists [all the codes](https://developers.cloudflare.com/workers-ai/pl
 
 - **Daily allocation:** Cloudflare gives each account [10,000 Neurons per day](https://developers.cloudflare.com/workers-ai/platform/pricing/) for free. Neurons measure how much work a model does. A short question should use about 50, so the allocation should cover roughly 200 questions per day, or fewer in long conversations. This is an estimate; the [Workers AI dashboard](https://dash.cloudflare.com/?to=/:account/ai/workers-ai) shows the real use.
 - **Shared by everyone:** All visitors, your local tests and anything else that uses Workers AI in the same account share the allocation.
+- **Per visitor:** Each visitor can ask about 8 questions per minute. People on the same network share that limit.
 - **When it runs out:** The chat stops until 00:00 UTC. That is intended: it never switches to a paid plan or to another model.
 - **Accuracy:** The instructions tell the model to use only the knowledge base, but a language model can still make mistakes.
 - **Privacy:** Cloudflare says that it [doesn't keep the messages or use them for training](https://developers.cloudflare.com/workers-ai/platform/data-usage/), with [some exceptions](docs/architecture.md#what-happens-to-visitors-messages).
@@ -152,6 +153,17 @@ Cloudflare lists [all the codes](https://developers.cloudflare.com/workers-ai/pl
 | `npm test` | Checks the system prompt and the voice rules, offline and for free |
 | `npm run test:live` | Asks the real model 14 questions. Needs `npm run dev:api` and uses about 700 Neurons |
 | `npm run build` | Runs the type check and builds both apps into their `dist` folders, without deploying anything |
+| `npm run deploy` | Builds both apps and publishes them |
+
+## Deploying
+
+```sh
+npm run deploy
+```
+
+This publishes the page, the API and the knowledge base together, from the files on your computer. Pushing to GitHub doesn't deploy anything. Always deploy with this command, because running `wrangler deploy` directly would publish the API without the page.
+
+To go back to the previous version, run `npx wrangler rollback --cwd apps/api`.
 
 ## Adding your profile
 
@@ -163,7 +175,7 @@ Cloudflare lists [all the codes](https://developers.cloudflare.com/workers-ai/pl
 | What the chat knows | The Markdown files in [`knowledge/`](knowledge). Each one lists what still isn't confirmed at the end. A new file also has to be added to [`apps/api/src/knowledge.ts`](apps/api/src/knowledge.ts) |
 | How the chat behaves | [`apps/api/src/prompt.ts`](apps/api/src/prompt.ts) |
 
-The photo and the CV appear on the page without any code change. Until you add them, the page shows a silhouette and hides the "Download CV" chip below the chat input.
+The photo and the CV appear on the page without any code change. Until you add them, the page shows a silhouette and hides the "My Resume" button in the header.
 
 The photo doesn't have to be square, because the page crops it to a circle. If it comes from an iPhone in HEIC format, convert it to JPG first.
 
@@ -176,4 +188,4 @@ The same applies to everything you write here. Leave out private contact details
 
 ## Documentation
 
-[docs/architecture.md](docs/architecture.md) covers the components, the request flow, the API contract, and the decisions and issues that are still open.
+[docs/architecture.md](docs/architecture.md) covers the components, the request flow, the API contract, and the issues that are still open.

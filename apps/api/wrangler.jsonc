@@ -1,6 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "digital-twin-api",
+  // The first part of the public address. A new name creates a second Worker.
+  "name": "digital-twin",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
   // Workers AI always runs on Cloudflare, so local questions also need
@@ -9,6 +10,17 @@
     "binding": "AI",
     "remote": true
   },
+  // The deploy script adds the built web app with "--assets". It isn't set here
+  // because "wrangler dev" would then fail until the web app has been built.
+
+  // Per visitor and Cloudflare location. The period can only be 10 or 60 seconds.
+  "ratelimits": [
+    {
+      "name": "CHAT_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 8, "period": 60 }
+    }
+  ],
   // Lets src/knowledge.ts import the files in /knowledge as strings.
   "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": false }],
   "dev": {

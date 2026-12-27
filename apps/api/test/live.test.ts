@@ -66,15 +66,29 @@ const questions: Question[] = [
   },
 ];
 
-for (const { language, message, history = [], expected, forbidden } of questions.flatMap(
-  (question) => Array.from({ length: question.times ?? 1 }, () => question),
-)) {
-  test(`${language}: ${message}`, async (t) => {
-    const response = await fetch(ENDPOINT, {
+/** Waits once if the limit per visitor stops the question. Only that error has Retry-After. */
+async function ask(message: string, history: Question["history"]): Promise<Response> {
+  const send = () =>
+    fetch(ENDPOINT, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message, history }),
     });
+
+  const response = await send();
+  const seconds = Number(response.headers.get("Retry-After"));
+  if (response.status !== 429 || seconds === 0) {
+    return response;
+  }
+  await new Promise((resolve) => setTimeout(resolve, seconds * 1_000));
+  return send();
+}
+
+for (const { language, message, history = [], expected, forbidden } of questions.flatMap(
+  (question) => Array.from({ length: question.times ?? 1 }, () => question),
+)) {
+  test(`${language}: ${message}`, async (t) => {
+    const response = await ask(message, history);
     const body = (await response.json()) as { answer?: string };
     assert.equal(response.status, 200, JSON.stringify(body));
 
